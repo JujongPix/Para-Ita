@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Un campo para Ita</title>
+<meta name="claude:search" content="Animación de un campo de flores para Ita: el césped brota, las flores crecen poco a poco bajo un cielo de atardecer y aparece un mensaje. Al tocar el campo se siembran más flores.">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:#2d2a5a}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+h1{position:fixed;left:0;right:0;top:calc(8vh + env(safe-area-inset-top,0px));margin:0;padding:0 1rem;text-align:center;font:400 clamp(2.8rem,11vw,5.5rem)/1.2 'Great Vibes',cursive;color:#fff4dc;text-shadow:0 2px 18px #2d2a5a;pointer-events:none;opacity:0;animation:ver 3s ease 3.5s forwards}
+@keyframes ver{to{opacity:1}}
+</style></head><body>
+<canvas id="c" aria-label="Campo de flores creciendo"></canvas>
+<h1>Espero verte pronto, Ita</h1>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const colores=['#ff7aa2','#ffd166','#fff1f5','#c59bff','#ff8a5c','#7fd1ff'];
+let W,H,pasto=[],flores=[],t0=performance.now(),ahora=0;
+const r=(a,b)=>a+Math.random()*(b-a);
+const lim=v=>Math.max(0,Math.min(1,v));
+const suave=v=>1-Math.pow(1-lim(v),3);
+function flor(px,py,ini){
+  const p=(py-H*.55)/(H*.45);
+  return{x:px,y:py,ini,alto:r(30,90)*(.5+p),tam:r(7,12)*(.6+p),color:colores[Math.random()*colores.length|0],petalos:5+(Math.random()*4|0),fase:r(0,6)};
+}
+function crear(){
+  const d=Math.min(devicePixelRatio||1,2);
+  W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
+  pasto=[];flores=[];
+  const n=Math.min(2200,W*2.2|0);
+  for(let i=0;i<n;i++){
+    const y=r(H*.62,H+15),p=(y-H*.62)/(H*.38);
+    pasto.push({x:r(-10,W+10),y,alto:r(10,30)*(.6+p*1.6),curva:r(-9,9),ini:r(0,2),fase:r(0,6),color:`hsl(${r(85,135)} ${r(35,55)}% ${r(22,42)}%)`});
+  }
+  const m=Math.min(140,Math.max(50,W/9|0));
+  for(let i=0;i<m;i++)flores.push(flor(r(0,W),r(H*.66,H),r(1.5,9)));
+  flores.sort((a,b)=>a.y-b.y);pasto.sort((a,b)=>a.y-b.y);
+}
+function dibujar(ms){
+  ahora=quieto?60:(ms-t0)/1000;
+  const g=x.createLinearGradient(0,0,0,H*.7);
+  g.addColorStop(0,'#2d2a5a');g.addColorStop(.6,'#8a5a8f');g.addColorStop(1,'#f7a878');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle='#31503a';x.beginPath();x.moveTo(0,H*.66);
+  x.quadraticCurveTo(W*.3,H*.56,W*.6,H*.64);x.quadraticCurveTo(W*.85,H*.69,W,H*.61);
+  x.lineTo(W,H);x.lineTo(0,H);x.fill();
+  let i=0;
+  const cosas=(f)=>{
+    const k=suave((ahora-f.ini)/4);if(!k)return;
+    const v=quieto?0:Math.sin(ahora*1.3+f.fase+f.x*.01)*4;
+    const fx=f.x+v*k,fy=f.y-f.alto*k;
+    x.strokeStyle='#4f8a45';x.lineWidth=2;x.beginPath();x.moveTo(f.x,f.y);x.quadraticCurveTo(f.x,f.y-f.alto*k*.5,fx,fy);x.stroke();
+    const a=suave((ahora-f.ini-2)/3),s=f.tam*a;
+    if(!s)return;
+    x.fillStyle=f.color;
+    for(let j=0;j<f.petalos;j++){
+      const g=j/f.petalos*Math.PI*2+f.fase;
+      x.beginPath();x.ellipse(fx+Math.cos(g)*s*.7,fy+Math.sin(g)*s*.7,s*.7,s*.4,g,0,7);x.fill();
+    }
+    x.fillStyle='#ffb000';x.beginPath();x.arc(fx,fy,s*.35,0,7);x.fill();
+  };
+  x.lineCap='round';
+  for(const h of pasto){
+    while(i<flores.length&&flores[i].y<=h.y)cosas(flores[i++]);
+    const k=suave((ahora-h.ini)/2.5);if(!k)continue;
+    const v=quieto?0:Math.sin(ahora*1.6+h.fase+h.x*.01)*3;
+    x.strokeStyle=h.color;x.lineWidth=2.2;x.beginPath();x.moveTo(h.x,h.y);
+    x.quadraticCurveTo(h.x,h.y-h.alto*k*.6,h.x+(h.curva+v)*k,h.y-h.alto*k);x.stroke();
+  }
+  while(i<flores.length)cosas(flores[i++]);
+  requestAnimationFrame(dibujar);
+}
+c.addEventListener('pointerdown',e=>{
+  if(e.clientY<H*.6)return;
+  flores.push(flor(e.clientX,e.clientY,ahora));flores.sort((a,b)=>a.y-b.y);
+});
+let ancho=innerWidth;
+addEventListener('resize',()=>{if(innerWidth!==ancho){ancho=innerWidth;crear()}else{const d=Math.min(devicePixelRatio||1,2);H=innerHeight;c.height=H*d;x.setTransform(d,0,0,d,0,0)}});
+crear();requestAnimationFrame(dibujar);
+</script></body></html>
