@@ -15,7 +15,7 @@ h1{position:fixed;left:0;right:0;top:calc(8vh + env(safe-area-inset-top,0px));ma
 <h1>Espero verte pronto, Ita</h1>
 <script>
 const c=document.getElementById('c'),x=c.getContext('2d');
-const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const quieto=false;
 const colores=['#ff7aa2','#ffd166','#fff1f5','#c59bff','#ff8a5c','#7fd1ff'];
 let W,H,pasto=[],flores=[],t0=performance.now(),ahora=0;
 const r=(a,b)=>a+Math.random()*(b-a);
